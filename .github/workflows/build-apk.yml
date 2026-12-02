@@ -53,7 +53,8 @@ jobs:
 
       - name: Add and sync Android platform
         run: |
-          npm install @capacitor/android --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+          npx cap init "NIELIT Contact" "com.nielit.contact" --web-dir=dist || true
           npx cap add android || npx cap sync android
 
       - name: Build Debug APK
