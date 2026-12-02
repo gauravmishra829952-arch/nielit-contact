@@ -24,46 +24,91 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Fix Missing src Files
+      - name: Create Clean Project Structure
         run: |
+          rm -f package-lock.json
+          cat << 'EOF' > package.json
+          {
+            "name": "nielit-gorakhpur",
+            "private": true,
+            "version": "1.0.0",
+            "type": "module",
+            "scripts": {
+              "build": "vite build"
+            },
+            "dependencies": {
+              "react": "^18.2.0",
+              "react-dom": "^18.2.0",
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/android": "^6.0.0"
+            },
+            "devDependencies": {
+              "@vitejs/plugin-react": "^4.2.1",
+              "vite": "^5.2.0",
+              "@capacitor/cli": "^6.0.0"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > index.html
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+              <title>NIELIT Gorakhpur</title>
+            </head>
+            <body>
+              <div id="root"></div>
+              <script type="module" src="/src/main.jsx"></script>
+            </body>
+          </html>
+          EOF
+
           mkdir -p src
-          if [ ! -f "src/main.tsx" ] && [ ! -f "src/main.jsx" ] && [ ! -f "src/index.tsx" ] && [ ! -f "src/index.js" ]; then
-            cat << 'EOF' > src/main.tsx
+          cat << 'EOF' > src/main.jsx
           import React from 'react';
           import ReactDOM from 'react-dom/client';
 
           function App() {
+            const contacts = [
+              { dept: 'NIELIT Gorakhpur Main Office', phone: '0551-2273371', email: 'dir-gorakhpur@nielit.gov.in' },
+              { dept: 'CCC / BCC Course Enquiry', phone: '0551-2273874', email: 'ccc-gkp@nielit.gov.in' },
+              { dept: 'O / A / B Level Courses', phone: '0551-2273373', email: 'doeacc-gkp@nielit.gov.in' },
+              { dept: 'Training & Placement Cell', phone: '0551-2273372', email: 'placement-gkp@nielit.gov.in' }
+            ];
+
             return (
-              <div style={{ fontFamily: 'sans-serif', padding: '20px', textAlign: 'center' }}>
-                <h1 style={{ color: '#003366' }}>NIELIT Gorakhpur</h1>
-                <p>App successfully built!</p>
+              <div style={{ fontFamily: 'sans-serif', padding: '16px', backgroundColor: '#f4f6f9', minHeight: '100vh' }}>
+                <div style={{ backgroundColor: '#003366', color: 'white', padding: '16px', borderRadius: '10px', marginBottom: '16px' }}>
+                  <h2 style={{ margin: 0 }}>NIELIT Gorakhpur</h2>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px' }}>MMMUT Campus, Deoria Road, Gorakhpur</p>
+                </div>
+                {contacts.map((c, i) => (
+                  <div key={i} style={{ backgroundColor: 'white', padding: '14px', borderRadius: '8px', marginBottom: '10px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                    <h3 style={{ margin: '0 0 6px', color: '#003366', fontSize: '16px' }}>{c.dept}</h3>
+                    <p style={{ margin: '4px 0', fontSize: '14px' }}>📞 <a href={`tel:${c.phone}`}>{c.phone}</a></p>
+                    <p style={{ margin: '4px 0', fontSize: '14px' }}>✉️ <a href={`mailto:${c.email}`}>{c.email}</a></p>
+                  </div>
+                ))}
               </div>
             );
           }
 
-          ReactDOM.createRoot(document.getElementById('root')!).render(<App />);
+          ReactDOM.createRoot(document.getElementById('root')).render(<App />);
           EOF
-          fi
 
-      - name: Clean Broken Lockfile & Install Dependencies
+      - name: Install & Build Web App
         run: |
-          rm -f package-lock.json
-          sed -i 's/7\.29\.17/7.26.2/g' package.json
-          npm install --legacy-peer-deps
+          npm install
+          npm run build
 
-      - name: Build web assets
-        run: npm run build
-
-      - name: Add and sync Android platform
+      - name: Setup Capacitor & Build APK
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
+          npx cap init "NIELIT Gorakhpur" "com.nielit.gorakhpur" --web-dir=dist || true
+          rm -rf android
+          npx cap add android
           npx cap sync android
-
-      - name: Build Debug APK
-        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
