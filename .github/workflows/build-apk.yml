@@ -45,8 +45,11 @@ jobs:
           EOF
           fi
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
+      - name: Clean Broken Lockfile & Install Dependencies
+        run: |
+          rm -f package-lock.json
+          sed -i 's/7\.29\.17/7.26.2/g' package.json
+          npm install --legacy-peer-deps
 
       - name: Build web assets
         run: npm run build
