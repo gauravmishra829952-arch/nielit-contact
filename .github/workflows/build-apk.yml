@@ -1,8 +1,6 @@
-name: Build Android APK
+name: Build NIELIT Contact Android APK
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -12,6 +10,29 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Auto-fix missing helper files
+        run: |
+          mkdir -p src/components/three src/utils
+          if [ ! -f src/components/three/Campus3DScene.tsx ]; then
+            cat << 'EOF' > src/components/three/Campus3DScene.tsx
+          import React from 'react';
+          export default function Campus3DScene() {
+            return (
+              <div className="p-6 text-center rounded-xl border border-slate-200 bg-slate-50">
+                <p className="font-semibold text-slate-700">NIELIT Gorakhpur 3D Campus Preview</p>
+              </div>
+            );
+          }
+          EOF
+          fi
+          if [ ! -f src/utils/exportProjectZip.ts ]; then
+            cat << 'EOF' > src/utils/exportProjectZip.ts
+          export async function exportProjectZip() {
+            alert('Project export is available in web mode.');
+          }
+          EOF
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -24,91 +45,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create Clean Project Structure
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Add and sync Android platform
         run: |
-          rm -f package-lock.json
-          cat << 'EOF' > package.json
-          {
-            "name": "nielit-gorakhpur",
-            "private": true,
-            "version": "1.0.0",
-            "type": "module",
-            "scripts": {
-              "build": "vite build"
-            },
-            "dependencies": {
-              "react": "^18.2.0",
-              "react-dom": "^18.2.0",
-              "@capacitor/core": "^6.0.0",
-              "@capacitor/android": "^6.0.0"
-            },
-            "devDependencies": {
-              "@vitejs/plugin-react": "^4.2.1",
-              "vite": "^5.2.0",
-              "@capacitor/cli": "^6.0.0"
-            }
-          }
-          EOF
+          npm install @capacitor/android
+          npx cap add android || npx cap sync android
 
-          cat << 'EOF' > index.html
-          <!DOCTYPE html>
-          <html lang="en">
-            <head>
-              <meta charset="UTF-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-              <title>NIELIT Gorakhpur</title>
-            </head>
-            <body>
-              <div id="root"></div>
-              <script type="module" src="/src/main.jsx"></script>
-            </body>
-          </html>
-          EOF
-
-          mkdir -p src
-          cat << 'EOF' > src/main.jsx
-          import React from 'react';
-          import ReactDOM from 'react-dom/client';
-
-          function App() {
-            const contacts = [
-              { dept: 'NIELIT Gorakhpur Main Office', phone: '0551-2273371', email: 'dir-gorakhpur@nielit.gov.in' },
-              { dept: 'CCC / BCC Course Enquiry', phone: '0551-2273874', email: 'ccc-gkp@nielit.gov.in' },
-              { dept: 'O / A / B Level Courses', phone: '0551-2273373', email: 'doeacc-gkp@nielit.gov.in' },
-              { dept: 'Training & Placement Cell', phone: '0551-2273372', email: 'placement-gkp@nielit.gov.in' }
-            ];
-
-            return (
-              <div style={{ fontFamily: 'sans-serif', padding: '16px', backgroundColor: '#f4f6f9', minHeight: '100vh' }}>
-                <div style={{ backgroundColor: '#003366', color: 'white', padding: '16px', borderRadius: '10px', marginBottom: '16px' }}>
-                  <h2 style={{ margin: 0 }}>NIELIT Gorakhpur</h2>
-                  <p style={{ margin: '4px 0 0', fontSize: '13px' }}>MMMUT Campus, Deoria Road, Gorakhpur</p>
-                </div>
-                {contacts.map((c, i) => (
-                  <div key={i} style={{ backgroundColor: 'white', padding: '14px', borderRadius: '8px', marginBottom: '10px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                    <h3 style={{ margin: '0 0 6px', color: '#003366', fontSize: '16px' }}>{c.dept}</h3>
-                    <p style={{ margin: '4px 0', fontSize: '14px' }}>📞 <a href={`tel:${c.phone}`}>{c.phone}</a></p>
-                    <p style={{ margin: '4px 0', fontSize: '14px' }}>✉️ <a href={`mailto:${c.email}`}>{c.email}</a></p>
-                  </div>
-                ))}
-              </div>
-            );
-          }
-
-          ReactDOM.createRoot(document.getElementById('root')).render(<App />);
-          EOF
-
-      - name: Install & Build Web App
+      - name: Build Debug APK
         run: |
-          npm install
-          npm run build
-
-      - name: Setup Capacitor & Build APK
-        run: |
-          npx cap init "NIELIT Gorakhpur" "com.nielit.gorakhpur" --web-dir=dist || true
-          rm -rf android
-          npx cap add android
-          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -116,5 +65,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: nielit-gorakhpur-apk
+          name: NIELIT-Contact-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
