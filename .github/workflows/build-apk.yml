@@ -53,7 +53,7 @@ jobs:
 
       - name: Add and sync Android platform
         run: |
-          npm install @capacitor/android
+          npm install @capacitor/android --legacy-peer-deps
           npx cap add android || npx cap sync android
 
       - name: Build Debug APK
